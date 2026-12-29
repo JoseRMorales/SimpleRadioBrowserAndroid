@@ -29,6 +29,9 @@ The first command builds the app in `app/build/outputs/apk/debug`. The second on
 `./gradlew assembleRelease` leaves the APK unsigned unless it receives `-PreleaseSigningFile=<path>`, a properties file
 with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
 
+`scripts/prepare-release.sh <path>` takes the same file and leaves in `build/release` the two files of a GitHub release:
+the signed APK and `latest.json`, which tells the app that there is a new version.
+
 ## Built with
 
 Kotlin, Jetpack Compose, Media3, OkHttp, Coil and DataStore.
