@@ -82,7 +82,7 @@ class AppUpdaterTest {
         broken.check()
         broken.install()
         assertEquals(UpdateState.Available(release, UpdateProblem.Download), broken.state.value)
-        broken.onNotAllowed()
+        broken.onNotAllowed(shownMillis = 4_000)
         assertEquals(UpdateState.Available(release, UpdateProblem.NotAllowed), broken.state.value)
 
         val rejected = updater()
@@ -90,6 +90,15 @@ class AppUpdaterTest {
         rejected.install()
         rejected.onInstallFailed(code = 2)
         assertEquals(UpdateState.Available(release, UpdateProblem.Install(2)), rejected.state.value)
+    }
+
+    @Test
+    fun `knows when the device has no place to allow it`() = runTest {
+        listOf(null, 300L).forEach { shown ->
+            val updater = updater().apply { check() }
+            updater.onNotAllowed(shownMillis = shown)
+            assertEquals(UpdateState.Available(release, UpdateProblem.NotOffered), updater.state.value)
+        }
     }
 
     @Test

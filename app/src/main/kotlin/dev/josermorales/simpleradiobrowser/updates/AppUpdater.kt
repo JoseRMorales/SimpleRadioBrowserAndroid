@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 private const val CHECK_INTERVAL_MILLIS = 12 * 60 * 60 * 1000L
+private const val SHORTEST_ANSWER_MILLIS = 2_000L
 
 /** Why the last attempt to update did not work. */
 sealed interface UpdateProblem {
@@ -15,6 +16,9 @@ sealed interface UpdateProblem {
 
     /** Android does not let this app install others. */
     data object NotAllowed : UpdateProblem
+
+    /** The device has no place to allow it, so trying again is useless. */
+    data object NotOffered : UpdateProblem
 
     /** Android did not install it; [code] is its reason. */
     data class Install(val code: Int) : UpdateProblem
@@ -106,9 +110,15 @@ class AppUpdater(
         if (current is UpdateState.Installing) fail(current.release, UpdateProblem.Install(code))
     }
 
-    /** Notes that the driver did not allow, or the car does not let, this app install others. */
-    fun onNotAllowed() {
-        releaseToInstall()?.let { fail(it, UpdateProblem.NotAllowed) }
+    /**
+     * Notes that this app is still not allowed to install others.
+     *
+     * @param shownMillis how long Android's question was on screen, or `null` if it could not be opened. One that closes
+     * faster than anybody can answer means that the device does not offer it.
+     */
+    fun onNotAllowed(shownMillis: Long?) {
+        val wasAsked = shownMillis != null && shownMillis >= SHORTEST_ANSWER_MILLIS
+        releaseToInstall()?.let { fail(it, if (wasAsked) UpdateProblem.NotAllowed else UpdateProblem.NotOffered) }
     }
 
     private fun fail(release: AppRelease, problem: UpdateProblem) {

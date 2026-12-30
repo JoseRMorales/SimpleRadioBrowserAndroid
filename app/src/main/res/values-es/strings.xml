@@ -58,6 +58,7 @@
     <string name="update_installing">Instalando la %1$s. La app se cerrará: ábrela de nuevo.</string>
     <string name="update_download_failed">No se ha podido descargar la %1$s</string>
     <string name="update_not_allowed">Falta el permiso para instalar. Si el equipo no lo ofrece, descarga el APK e instálalo a mano.</string>
+    <string name="update_not_offered">Hay una nueva: %1$s (tienes la %2$s). Este equipo no deja instalarla desde la app.</string>
     <string name="update_install_failed">No se ha instalado (motivo %1$d). Si se repite, descarga el APK e instálalo a mano.</string>
     <string name="update_badge">Hay una versión nueva de la app</string>
     <string name="device_buttons">Últimos botones recibidos</string>
