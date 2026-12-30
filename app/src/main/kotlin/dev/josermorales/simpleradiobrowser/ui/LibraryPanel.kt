@@ -84,6 +84,7 @@ fun LibraryPanel(
 ) {
     val catalogue by viewModel.stationList.collectAsStateWithLifecycle()
     val appUpdate by viewModel.appUpdate.collectAsStateWithLifecycle()
+    val buttons by viewModel.buttons.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.FAVOURITES) }
     var genre by rememberSaveable { mutableStateOf<Genre?>(null) }
     val popularGridState = rememberLazyGridState()
@@ -168,6 +169,7 @@ fun LibraryPanel(
                     playOnStart = library?.playOnStart != false,
                     catalogue = catalogue,
                     update = viewModel.catalogueUpdate,
+                    buttons = buttons,
                     onPlayOnStartChange = viewModel::setPlayOnStart,
                     onUpdate = viewModel::updateCatalogue
                 ) {

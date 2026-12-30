@@ -12,50 +12,69 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
-import com.google.common.util.concurrent.Futures
-import com.google.common.util.concurrent.ListenableFuture
 import dev.josermorales.simpleradiobrowser.App
 import dev.josermorales.simpleradiobrowser.MainActivity
+import dev.josermorales.simpleradiobrowser.R
 import dev.josermorales.simpleradiobrowser.stations.Station
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-/** Owns the only player of the app and keeps it sounding when the screen shows something else. */
-class PlaybackService : MediaSessionService() {
+/**
+ * Owns the only player of the app and keeps it sounding when the screen shows something else.
+ *
+ * It is a library service so that the device sees a full media player, with the favourites as its list.
+ */
+class PlaybackService : MediaLibraryService() {
     private val scope: CoroutineScope = MainScope()
-    private var mediaSession: MediaSession? = null
+    private var mediaSession: MediaLibrarySession? = null
 
     override fun onCreate() {
         super.onCreate()
         val connectivity = getSystemService(ConnectivityManager::class.java)
         val player = createPlayer(connectivity::isOnline)
         val queue = StationQueue(player)
-        val library = (application as App).container.libraryRepository
+        val container = (application as App).container
+        val library = container.libraryRepository
+        val favourites =
+            library.library
+                .map { it.favourites }
+                .distinctUntilChanged()
+                .map { stations -> stations.mapNotNull { it.toMediaItem().toPlayable() } }
         player.addListener(PrepareOnStationChange(player))
         player.addListener(queue)
         player.addListener(SoundingStation(player) { scope.launch { library.addRecent(it) } })
-        scope.launch {
-            library.library.map { it.favourites }.distinctUntilChanged().collect { favourites ->
-                queue.setFavourites(favourites.mapNotNull { it.toMediaItem().toPlayable() })
-            }
-        }
         val session =
-            MediaSession
-                .Builder(this, LivePlayer(player))
-                .setSessionActivity(openAppIntent())
-                .setCallback(PlayableItems(onRequested = queue::setBrowsed))
+            MediaLibrarySession
+                .Builder(
+                    this,
+                    LivePlayer(player),
+                    FavouritesBrowser(
+                        scope = scope,
+                        title = getString(R.string.tab_favourites),
+                        buttonLog = container.buttonLog,
+                        favourites = { favourites.first() },
+                        onRequested = queue::setBrowsed
+                    )
+                ).setSessionActivity(openAppIntent())
                 .build()
         mediaSession = session
+        scope.launch {
+            favourites.collect { items ->
+                queue.setFavourites(items)
+                session.notifyChildrenChanged(FAVOURITES_FOLDER, items.size, null)
+            }
+        }
         Reconnector(player, scope, connectivity::isOnline) { session.setSessionExtras(it.toBundle()) }.start()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = mediaSession
 
     override fun onDestroy() {
         scope.cancel()
@@ -110,17 +129,5 @@ private class PrepareOnStationChange(private val player: Player) : Player.Listen
 private class SoundingStation(private val player: Player, private val onSounding: (Station) -> Unit) : Player.Listener {
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         if (isPlaying) player.currentMediaItem?.toStation()?.let(onSounding)
-    }
-}
-
-private class PlayableItems(private val onRequested: (List<MediaItem>) -> Unit) : MediaSession.Callback {
-    override fun onAddMediaItems(
-        mediaSession: MediaSession,
-        controller: MediaSession.ControllerInfo,
-        mediaItems: List<MediaItem>
-    ): ListenableFuture<List<MediaItem>> {
-        val playable = mediaItems.mapNotNull(MediaItem::toPlayable)
-        onRequested(playable)
-        return Futures.immediateFuture(playable)
     }
 }

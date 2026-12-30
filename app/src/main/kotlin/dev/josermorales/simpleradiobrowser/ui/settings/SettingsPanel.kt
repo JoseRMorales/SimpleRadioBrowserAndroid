@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import dev.josermorales.simpleradiobrowser.R
+import dev.josermorales.simpleradiobrowser.playback.ReceivedButton
 import dev.josermorales.simpleradiobrowser.ui.CatalogueUpdate
 import dev.josermorales.simpleradiobrowser.ui.StationListState
 import dev.josermorales.simpleradiobrowser.ui.theme.Dimens
@@ -33,6 +34,7 @@ import java.util.Locale
  * @param playOnStart whether the last station sounds by itself when the app starts.
  * @param catalogue the saved stations, to say how many there are and from when.
  * @param update how the last update asked from here is going.
+ * @param buttons the last physical buttons received, newest first.
  * @param appUpdate the version of the app and how to change it.
  */
 @Composable
@@ -40,6 +42,7 @@ fun SettingsPanel(
     playOnStart: Boolean,
     catalogue: StationListState,
     update: CatalogueUpdate,
+    buttons: List<ReceivedButton>,
     onPlayOnStartChange: (Boolean) -> Unit,
     onUpdate: () -> Unit,
     modifier: Modifier = Modifier,
@@ -55,7 +58,7 @@ fun SettingsPanel(
         HorizontalDivider()
         appUpdate()
         HorizontalDivider()
-        DeviceInfo()
+        DeviceInfo(buttons)
     }
 }
 

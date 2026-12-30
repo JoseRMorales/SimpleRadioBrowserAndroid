@@ -60,6 +60,9 @@
     <string name="update_not_allowed">Falta el permiso para instalar. Si el equipo no lo ofrece, descarga el APK e instálalo a mano.</string>
     <string name="update_install_failed">No se ha instalado (motivo %1$d). Si se repite, descarga el APK e instálalo a mano.</string>
     <string name="update_badge">Hay una versión nueva de la app</string>
+    <string name="device_buttons">Últimos botones recibidos</string>
+    <string name="device_buttons_none">Ninguno desde que se abrió la app</string>
+    <string name="device_buttons_window">ventana de la app</string>
     <string name="device_android">Android</string>
     <string name="device_android_value">%1$s (API %2$d)</string>
     <string name="device_model">Equipo</string>

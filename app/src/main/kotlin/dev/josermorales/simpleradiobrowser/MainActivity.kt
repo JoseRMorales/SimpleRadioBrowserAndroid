@@ -2,6 +2,7 @@ package dev.josermorales.simpleradiobrowser
 
 import android.graphics.Color
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -9,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.josermorales.simpleradiobrowser.playback.note
 import dev.josermorales.simpleradiobrowser.ui.HomeScreen
 import dev.josermorales.simpleradiobrowser.ui.HomeViewModel
 import dev.josermorales.simpleradiobrowser.ui.theme.AppTheme
@@ -19,7 +21,12 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val container = (application as App).container
-                HomeViewModel(container.stationRepository, container.libraryRepository, container.appUpdater)
+                HomeViewModel(
+                    container.stationRepository,
+                    container.libraryRepository,
+                    container.appUpdater,
+                    container.buttonLog
+                )
             }
         }
     }
@@ -35,5 +42,10 @@ class MainActivity : ComponentActivity() {
                 HomeScreen(viewModel)
             }
         }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        (application as App).container.buttonLog.note(event, sender = null)
+        return super.onKeyDown(keyCode, event)
     }
 }

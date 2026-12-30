@@ -28,12 +28,21 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import dev.josermorales.simpleradiobrowser.R
+import dev.josermorales.simpleradiobrowser.playback.ReceivedButton
 import dev.josermorales.simpleradiobrowser.ui.theme.Dimens
 import dev.josermorales.simpleradiobrowser.ui.theme.Samples
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-/** Measures of the car's screen, plus samples to judge from the seat which sizes can be read and pressed. */
+/**
+ * The last buttons received and the measures of the car's screen, plus samples to judge from the seat which sizes can be
+ * read and pressed.
+ *
+ * @param buttons the last physical buttons received, newest first.
+ */
 @Composable
-fun DeviceInfo(modifier: Modifier = Modifier) {
+fun DeviceInfo(buttons: List<ReceivedButton>, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     val window = LocalWindowInfo.current.containerSize.let { Size(it.width, it.height) }
     val bars = safeDrawingEdges()
@@ -45,6 +54,7 @@ fun DeviceInfo(modifier: Modifier = Modifier) {
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(Dimens.gap)
     ) {
+        InfoRow(stringResource(R.string.device_buttons), buttonLines(buttons))
         InfoRow(
             stringResource(R.string.device_android),
             stringResource(R.string.device_android_value, Build.VERSION.RELEASE, Build.VERSION.SDK_INT)
@@ -87,6 +97,14 @@ fun InfoRow(label: String, value: String) {
             modifier = Modifier.weight(2f)
         )
     }
+}
+
+@Composable
+private fun buttonLines(buttons: List<ReceivedButton>): String {
+    if (buttons.isEmpty()) return stringResource(R.string.device_buttons_none)
+    val clock = remember { SimpleDateFormat("H:mm:ss", Locale.getDefault()) }
+    val window = stringResource(R.string.device_buttons_window)
+    return buttons.joinToString("\n") { "${clock.format(Date(it.time))} · ${it.name} · ${it.sender ?: window}" }
 }
 
 @Composable

@@ -3,6 +3,7 @@ package dev.josermorales.simpleradiobrowser
 import android.content.Context
 import dev.josermorales.simpleradiobrowser.library.LibraryRepository
 import dev.josermorales.simpleradiobrowser.library.libraryStore
+import dev.josermorales.simpleradiobrowser.playback.ButtonLog
 import dev.josermorales.simpleradiobrowser.stations.CatalogueStore
 import dev.josermorales.simpleradiobrowser.stations.RadioBrowserApi
 import dev.josermorales.simpleradiobrowser.stations.StationRepository
@@ -29,6 +30,7 @@ class AppContainer(context: Context) {
             download = api::stations
         )
     val libraryRepository = LibraryRepository(libraryStore(File(context.filesDir, "library.json")))
+    val buttonLog = ButtonLog()
     val appUpdater =
         AppUpdater(
             installedVersion = BuildConfig.VERSION_CODE,

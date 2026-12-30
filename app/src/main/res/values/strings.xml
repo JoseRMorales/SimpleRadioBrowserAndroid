@@ -61,6 +61,9 @@
     <string name="update_not_allowed">Permission to install is missing. If the device does not offer it, download the APK and install it by hand.</string>
     <string name="update_install_failed">Not installed (reason %1$d). If it happens again, download the APK and install it by hand.</string>
     <string name="update_badge">There is a new version of the app</string>
+    <string name="device_buttons">Last buttons received</string>
+    <string name="device_buttons_none">None since the app started</string>
+    <string name="device_buttons_window">app window</string>
     <string name="device_android">Android</string>
     <string name="device_android_value">%1$s (API %2$d)</string>
     <string name="device_model">Device</string>

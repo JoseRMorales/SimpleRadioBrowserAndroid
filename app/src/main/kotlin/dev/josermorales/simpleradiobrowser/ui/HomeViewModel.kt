@@ -8,6 +8,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.josermorales.simpleradiobrowser.library.Library
 import dev.josermorales.simpleradiobrowser.library.LibraryRepository
+import dev.josermorales.simpleradiobrowser.playback.ButtonLog
+import dev.josermorales.simpleradiobrowser.playback.ReceivedButton
 import dev.josermorales.simpleradiobrowser.stations.CatalogueState
 import dev.josermorales.simpleradiobrowser.stations.Genre
 import dev.josermorales.simpleradiobrowser.stations.Station
@@ -58,7 +60,8 @@ enum class CatalogueUpdate { IDLE, RUNNING, FAILED }
 class HomeViewModel(
     private val repository: StationRepository,
     private val libraryRepository: LibraryRepository,
-    private val appUpdater: AppUpdater
+    private val appUpdater: AppUpdater,
+    buttonLog: ButtonLog
 ) : ViewModel() {
     var query by mutableStateOf("")
         private set
@@ -97,6 +100,9 @@ class HomeViewModel(
 
     /** What is known about new versions of the app. */
     val appUpdate: StateFlow<UpdateState> = appUpdater.state
+
+    /** The last physical buttons that reached the app, newest first. */
+    val buttons: StateFlow<List<ReceivedButton>> = buttonLog.buttons
 
     /** Changes the text of the search. */
     fun search(text: String) {
