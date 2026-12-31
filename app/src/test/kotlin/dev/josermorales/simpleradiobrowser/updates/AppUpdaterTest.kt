@@ -17,8 +17,9 @@ private fun updater(
     installed: Int = 1,
     now: () -> Long = { 0 },
     fetch: suspend (String) -> String = { latest },
-    handOver: suspend (AppRelease, (Int) -> Unit) -> Unit = { _, _ -> }
-) = AppUpdater(installed, fetch, handOver, now)
+    handOver: suspend (AppRelease, (Int) -> Unit) -> Unit = { _, _ -> },
+    save: (suspend (AppRelease, (Int) -> Unit) -> Unit)? = { _, _ -> }
+) = AppUpdater(installed, fetch, handOver, save, now)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppUpdaterTest {
@@ -82,8 +83,6 @@ class AppUpdaterTest {
         broken.check()
         broken.install()
         assertEquals(UpdateState.Available(release, UpdateProblem.Download), broken.state.value)
-        broken.onNotAllowed(shownMillis = 4_000)
-        assertEquals(UpdateState.Available(release, UpdateProblem.NotAllowed), broken.state.value)
 
         val rejected = updater()
         rejected.check()
@@ -93,12 +92,34 @@ class AppUpdaterTest {
     }
 
     @Test
-    fun `knows when the device has no place to allow it`() = runTest {
-        listOf(null, 300L).forEach { shown ->
-            val updater = updater().apply { check() }
-            updater.onNotAllowed(shownMillis = shown)
-            assertEquals(UpdateState.Available(release, UpdateProblem.NotOffered), updater.state.value)
-        }
+    fun `leaves the version at hand when it cannot install it`() = runTest {
+        var saved = 0
+        var checks = 0
+        val updater =
+            updater(
+                now = { checks * 24 * 60 * 60 * 1000L },
+                fetch = {
+                    checks++
+                    latest
+                },
+                handOver = { _, _ -> error("Not allowed") },
+                save = { _, _ -> saved++ }
+            )
+        updater.check()
+        updater.saveToInstallByHand()
+        updater.checkIfNeeded()
+        assertEquals(UpdateState.Saved(release), updater.state.value)
+        assertEquals(listOf(1, 1), listOf(saved, checks))
+    }
+
+    @Test
+    fun `says why it cannot leave the version at hand`() = runTest {
+        val offline = updater(save = { _, _ -> throw IOException() }).apply { check() }
+        val old = updater(save = null).apply { check() }
+        offline.saveToInstallByHand()
+        old.saveToInstallByHand()
+        assertEquals(UpdateState.Available(release, UpdateProblem.Download), offline.state.value)
+        assertEquals(UpdateState.Available(release, UpdateProblem.NotAllowed), old.state.value)
     }
 
     @Test

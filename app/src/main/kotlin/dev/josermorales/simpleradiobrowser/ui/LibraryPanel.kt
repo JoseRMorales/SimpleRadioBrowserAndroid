@@ -117,7 +117,11 @@ fun LibraryPanel(
                 .padding(LocalScreenSizes.current.panelPadding),
         verticalArrangement = Arrangement.spacedBy(Dimens.gap)
     ) {
-        TabRow(selected = tab, hasAppUpdate = appUpdate is UpdateState.Available, onSelect = { tab = it })
+        TabRow(
+            selected = tab,
+            hasAppUpdate = appUpdate is UpdateState.Available || appUpdate is UpdateState.Saved,
+            onSelect = { tab = it }
+        )
         when (tab) {
             Tab.FAVOURITES ->
                 if (library != null && library.favourites.isEmpty()) {
@@ -177,7 +181,7 @@ fun LibraryPanel(
                         state = appUpdate,
                         onCheck = viewModel::checkAppUpdate,
                         onInstall = viewModel::installAppUpdate,
-                        onNotAllowed = viewModel::onAppUpdateNotAllowed
+                        onNotAllowed = viewModel::saveAppUpdate
                     )
                 }
         }

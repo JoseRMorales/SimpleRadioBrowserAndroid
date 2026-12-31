@@ -58,6 +58,8 @@ fun SettingsPanel(
         HorizontalDivider()
         appUpdate()
         HorizontalDivider()
+        FilesRow()
+        HorizontalDivider()
         DeviceInfo(buttons)
     }
 }
@@ -99,23 +101,21 @@ private fun CatalogueRow(catalogue: StationListState, update: CatalogueUpdate, o
     )
 }
 
-/** A setting with its explanation on the left and a button on the right, if [button] has a text. */
+/** A setting with its explanation on the left and a button on the right. */
 @Composable
-internal fun SettingRow(title: String, detail: String, button: String?, isEnabled: Boolean, onClick: () -> Unit) {
+internal fun SettingRow(title: String, detail: String, button: String, isEnabled: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Dimens.gap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SettingText(title = title, detail = detail, modifier = Modifier.weight(1f))
-        if (button != null) {
-            FilledTonalButton(
-                onClick = onClick,
-                enabled = isEnabled,
-                modifier = Modifier.heightIn(min = Dimens.touchTarget)
-            ) {
-                Text(text = button, style = MaterialTheme.typography.titleMedium)
-            }
+        FilledTonalButton(
+            onClick = onClick,
+            enabled = isEnabled,
+            modifier = Modifier.heightIn(min = Dimens.touchTarget)
+        ) {
+            Text(text = button, style = MaterialTheme.typography.titleMedium)
         }
     }
 }

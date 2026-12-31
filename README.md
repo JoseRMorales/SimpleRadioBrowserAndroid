@@ -12,7 +12,8 @@ lists the stations from Spain. It is available in English and Spanish.
 - Favourites, recent stations, genres and search.
 - Plays in the background, with media buttons for play, pause, previous and next.
 - Reconnects by itself after losing the network, and tries other addresses of the same station.
-- Looks for new versions and installs them from the settings.
+- Looks for new versions and installs them from the settings, or leaves them in the downloads if the device does not
+  allow it.
 - No accounts, ads or tracking.
 
 ## Build

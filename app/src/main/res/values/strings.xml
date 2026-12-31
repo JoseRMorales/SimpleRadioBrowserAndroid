@@ -59,7 +59,11 @@
     <string name="update_installing">Installing %1$s. The app will close: open it again.</string>
     <string name="update_download_failed">%1$s could not be downloaded</string>
     <string name="update_not_allowed">Permission to install is missing. If the device does not offer it, download the APK and install it by hand.</string>
-    <string name="update_not_offered">There is a new one: %1$s (you have %2$s). This device does not let the app install it.</string>
+    <string name="update_saved">%1$s is saved in %2$s. Open the files, touch the APK (or the arrows ⤢ in its corner) and confirm.</string>
+    <string name="files_title">Device files</string>
+    <string name="files_detail">Opens Android\'s file explorer</string>
+    <string name="files_missing">This device does not let the app open it</string>
+    <string name="files_open">Open files</string>
     <string name="update_install_failed">Not installed (reason %1$d). If it happens again, download the APK and install it by hand.</string>
     <string name="update_badge">There is a new version of the app</string>
     <string name="device_buttons">Last buttons received</string>

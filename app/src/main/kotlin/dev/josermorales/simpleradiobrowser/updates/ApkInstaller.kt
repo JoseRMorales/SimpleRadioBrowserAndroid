@@ -10,7 +10,6 @@ import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import okhttp3.OkHttpClient
-import okhttp3.Request
 
 /** Downloads a version of the app straight into Android's installer. */
 class ApkInstaller(private val context: Context, private val httpClient: OkHttpClient) {
@@ -41,17 +40,9 @@ class ApkInstaller(private val context: Context, private val httpClient: OkHttpC
     }
 
     private fun PackageInstaller.Session.download(release: AppRelease, onProgress: (Int) -> Unit) {
-        val request =
-            Request
-                .Builder()
-                .url(release.url)
-                .build()
-        httpClient.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            openWrite(release.apk, 0, release.size).use { output ->
-                copyVerified(response.body.byteStream(), output, release.size, release.sha256, onProgress)
-                fsync(output)
-            }
+        openWrite(release.apk, 0, release.size).use { output ->
+            httpClient.downloadRelease(release, output, onProgress)
+            fsync(output)
         }
     }
 

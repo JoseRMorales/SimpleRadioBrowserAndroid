@@ -154,10 +154,8 @@ class HomeViewModel(
         viewModelScope.launch { appUpdater.install() }
     }
 
-    /**
-     * Notes that this app is not allowed to install the new version.
-     *
-     * @param shownMillis how long Android's question was on screen, or `null` if it could not be opened.
-     */
-    fun onAppUpdateNotAllowed(shownMillis: Long?) = appUpdater.onNotAllowed(shownMillis)
+    /** Leaves the new version of the app in the downloads, because this app is not allowed to install it. */
+    fun saveAppUpdate() {
+        viewModelScope.launch { appUpdater.saveToInstallByHand() }
+    }
 }

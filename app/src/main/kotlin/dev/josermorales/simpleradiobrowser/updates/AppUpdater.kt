@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 private const val CHECK_INTERVAL_MILLIS = 12 * 60 * 60 * 1000L
-private const val SHORTEST_ANSWER_MILLIS = 2_000L
 
 /** Why the last attempt to update did not work. */
 sealed interface UpdateProblem {
@@ -16,9 +15,6 @@ sealed interface UpdateProblem {
 
     /** Android does not let this app install others. */
     data object NotAllowed : UpdateProblem
-
-    /** The device has no place to allow it, so trying again is useless. */
-    data object NotOffered : UpdateProblem
 
     /** Android did not install it; [code] is its reason. */
     data class Install(val code: Int) : UpdateProblem
@@ -42,6 +38,9 @@ sealed interface UpdateState {
 
     /** Android has the file and may be asking for confirmation. */
     data class Installing(val release: AppRelease) : UpdateState
+
+    /** The file is in the device's downloads, waiting for somebody to install it by hand. */
+    data class Saved(val release: AppRelease) : UpdateState
 }
 
 /**
@@ -50,12 +49,14 @@ sealed interface UpdateState {
  * @param installedVersion version code of the running app.
  * @param fetch downloads the text of an address, or throws [IOException].
  * @param handOver downloads a version and gives it to Android, reporting the percentage, or throws [IOException].
+ * @param save downloads a version and leaves it at hand, in the same way, or `null` where it is not possible.
  * @param now current time, in milliseconds since 1970.
  */
 class AppUpdater(
     private val installedVersion: Int,
     private val fetch: suspend (String) -> String,
     private val handOver: suspend (AppRelease, (Int) -> Unit) -> Unit,
+    private val save: (suspend (AppRelease, (Int) -> Unit) -> Unit)?,
     private val now: () -> Long = System::currentTimeMillis
 ) {
     private val mutableState = MutableStateFlow<UpdateState>(UpdateState.Unknown)
@@ -92,10 +93,28 @@ class AppUpdater(
     /** Downloads the new version and gives it to Android. It can be repeated if Android never answered. */
     suspend fun install() {
         val release = releaseToInstall() ?: return
+        download(release, handOver, UpdateState.Installing(release))
+    }
+
+    /** Leaves the new version at hand, because Android does not let this app install it. */
+    suspend fun saveToInstallByHand() {
+        val release = releaseToInstall() ?: return
+        if (save == null) {
+            fail(release, UpdateProblem.NotAllowed)
+        } else {
+            download(release, save, UpdateState.Saved(release))
+        }
+    }
+
+    private suspend fun download(
+        release: AppRelease,
+        deliver: suspend (AppRelease, (Int) -> Unit) -> Unit,
+        delivered: UpdateState
+    ) {
         mutableState.value = UpdateState.Downloading(release, percent = 0)
         try {
-            handOver(release) { percent -> mutableState.value = UpdateState.Downloading(release, percent) }
-            mutableState.value = UpdateState.Installing(release)
+            deliver(release) { percent -> mutableState.value = UpdateState.Downloading(release, percent) }
+            mutableState.value = delivered
         } catch (error: CancellationException) {
             mutableState.value = UpdateState.Available(release)
             throw error
@@ -110,17 +129,6 @@ class AppUpdater(
         if (current is UpdateState.Installing) fail(current.release, UpdateProblem.Install(code))
     }
 
-    /**
-     * Notes that this app is still not allowed to install others.
-     *
-     * @param shownMillis how long Android's question was on screen, or `null` if it could not be opened. One that closes
-     * faster than anybody can answer means that the device does not offer it.
-     */
-    fun onNotAllowed(shownMillis: Long?) {
-        val wasAsked = shownMillis != null && shownMillis >= SHORTEST_ANSWER_MILLIS
-        releaseToInstall()?.let { fail(it, if (wasAsked) UpdateProblem.NotAllowed else UpdateProblem.NotOffered) }
-    }
-
     private fun fail(release: AppRelease, problem: UpdateProblem) {
         mutableState.value = UpdateState.Available(release, problem)
     }
@@ -130,6 +138,7 @@ class AppUpdater(
     private fun releaseToInstall(): AppRelease? = when (val current = state.value) {
         is UpdateState.Available -> current.release
         is UpdateState.Installing -> current.release
+        is UpdateState.Saved -> current.release
         else -> null
     }
 }
