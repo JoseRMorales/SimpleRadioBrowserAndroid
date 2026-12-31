@@ -3,7 +3,6 @@ package dev.josermorales.simpleradiobrowser.ui.theme
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /** Sizes that do not depend on the screen. */
 object Dimens {
@@ -61,9 +60,3 @@ internal val phoneSizes =
 
 /** Sizes chosen by the theme for the current screen. */
 val LocalScreenSizes = staticCompositionLocalOf { carSizes }
-
-/** Sizes shown in the car test to choose the final ones. */
-object Samples {
-    val textSizes = listOf(18.sp, 22.sp, 28.sp, 32.sp, 40.sp)
-    val buttonSizes = listOf(76.dp, 96.dp, 120.dp)
-}

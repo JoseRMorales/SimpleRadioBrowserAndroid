@@ -81,8 +81,4 @@
     <string name="device_bars_value">Izq. %1$d · arriba %2$d · der. %3$d · abajo %4$d dp</string>
     <string name="device_density">Densidad</string>
     <string name="device_density_value">%1$.2f · letra × %2$.2f</string>
-    <string name="device_text_samples">¿Qué letra se lee bien desde el asiento?</string>
-    <string name="device_text_sample">%1$d · Cadena 100</string>
-    <string name="device_button_samples">¿Qué botón se acierta sin fijarse? Cuenta las pulsaciones</string>
-    <string name="device_button_sample">%1$d dp</string>
 </resources>

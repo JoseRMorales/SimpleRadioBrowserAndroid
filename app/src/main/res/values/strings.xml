@@ -82,8 +82,4 @@
     <string name="device_bars_value">Left %1$d · top %2$d · right %3$d · bottom %4$d dp</string>
     <string name="device_density">Density</string>
     <string name="device_density_value">%1$.2f · text × %2$.2f</string>
-    <string name="device_text_samples">Which text can you read from your seat?</string>
-    <string name="device_text_sample">%1$d · Cadena 100</string>
-    <string name="device_button_samples">Which button can you hit without looking? It counts the presses</string>
-    <string name="device_button_sample">%1$d dp</string>
 </resources>
