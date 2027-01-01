@@ -6,6 +6,9 @@ Internet radio for large landscape screens, such as the ones in cars. It is the 
 Stations come from [Radio Browser](https://www.radio-browser.info), a free catalogue kept by volunteers. For now the app
 lists the stations from Spain. It is available in English and Spanish.
 
+Some stations have no logo there, or only a tiny one. `logos/es.json` links to better ones, and the app downloads it with
+the stations. The logos belong to their stations; this repository only keeps the links.
+
 ## Features
 
 - Big buttons and a player that never moves.

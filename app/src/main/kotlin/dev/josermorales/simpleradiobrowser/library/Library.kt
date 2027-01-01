@@ -1,6 +1,7 @@
 package dev.josermorales.simpleradiobrowser.library
 
 import dev.josermorales.simpleradiobrowser.stations.Station
+import dev.josermorales.simpleradiobrowser.stations.withLogos
 import kotlinx.serialization.Serializable
 
 internal const val MAX_RECENTS = 20
@@ -42,7 +43,22 @@ data class Library(
         return copy(favourites = favourites.toMutableList().apply { add(to, removeAt(from)) })
     }
 
-    /** @return the library with the station as the most recent one, without repeating it. */
-    fun addRecent(station: Station): Library =
-        copy(recents = (listOf(station) + recents.filterNot { it.id == station.id }).take(MAX_RECENTS))
+    /**
+     * Renews the logos of the saved stations, which were copied when they were chosen.
+     *
+     * @param logos address of the current logo by station id.
+     */
+    fun withLogos(logos: Map<String, String>): Library =
+        copy(favourites = favourites.withLogos(logos), recents = recents.withLogos(logos))
+
+    /**
+     * Puts the station first in the recent ones, without repeating it.
+     *
+     * A logo already saved wins: the player may still carry the one from before [withLogos].
+     */
+    fun addRecent(station: Station): Library {
+        val savedLogo = (recents + favourites).find { it.id == station.id }?.logoUrl
+        val latest = station.copy(logoUrl = savedLogo ?: station.logoUrl)
+        return copy(recents = (listOf(latest) + recents.filterNot { it.id == station.id }).take(MAX_RECENTS))
+    }
 }

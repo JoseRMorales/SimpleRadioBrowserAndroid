@@ -46,6 +46,21 @@ class LibraryTest {
     }
 
     @Test
+    fun `renews the logos of the saved stations`() {
+        val library = Library(favourites = listOf(station(1), station(2)), recents = listOf(station(1)))
+        val renewed = library.withLogos(mapOf("1" to "https://a.es/new.png"))
+        assertEquals(listOf("https://a.es/new.png", null), renewed.favourites.map(Station::logoUrl))
+        assertEquals("https://a.es/new.png", renewed.recents.single().logoUrl)
+    }
+
+    @Test
+    fun `keeps the renewed logo when the station sounds with the old one`() {
+        val old = station(1).copy(logoUrl = "https://a.es/old.png")
+        val library = Library().addRecent(old).withLogos(mapOf("1" to "https://a.es/new.png")).addRecent(old)
+        assertEquals("https://a.es/new.png", library.recents.single().logoUrl)
+    }
+
+    @Test
     fun `forgets the oldest recent stations`() {
         val library = (1..25).fold(Library()) { library, id -> library.addRecent(station(id)) }
         assertEquals(20, library.recents.size)

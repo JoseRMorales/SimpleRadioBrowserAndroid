@@ -9,6 +9,7 @@ import dev.josermorales.simpleradiobrowser.playback.streamClient
 import dev.josermorales.simpleradiobrowser.stations.CatalogueStore
 import dev.josermorales.simpleradiobrowser.stations.RadioBrowserApi
 import dev.josermorales.simpleradiobrowser.stations.StationRepository
+import dev.josermorales.simpleradiobrowser.stations.chosenLogos
 import dev.josermorales.simpleradiobrowser.stations.fetchText
 import dev.josermorales.simpleradiobrowser.updates.ApkInstaller
 import dev.josermorales.simpleradiobrowser.updates.ApkSaver
@@ -31,7 +32,8 @@ class AppContainer(context: Context) {
     val stationRepository =
         StationRepository(
             store = CatalogueStore(File(context.filesDir, "catalogue.json")),
-            download = api::stations
+            download = api::stations,
+            downloadLogos = { chosenLogos(httpClient::fetchText) }
         )
     val libraryRepository = LibraryRepository(libraryStore(File(context.filesDir, "library.json")))
     val buttonLog = ButtonLog()

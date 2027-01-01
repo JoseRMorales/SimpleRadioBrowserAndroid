@@ -66,6 +66,14 @@ class StationRepositoryTest {
     }
 
     @Test
+    fun `keeps the last chosen logos when they cannot be downloaded`() = runTest {
+        val logos = mapOf("2" to "https://a.es/2.png")
+        store.write(Catalogue(0, old, logos))
+        StationRepository(store, download = { fresh }, now = { 100 * HOUR }).refresh()
+        assertEquals(Catalogue(100 * HOUR, fresh.withLogos(logos), logos), store.read())
+    }
+
+    @Test
     fun `can try again after failing with nothing saved`() = runTest {
         var isOnline = false
         val repository = repository(download = { if (isOnline) fresh else throw IOException() })

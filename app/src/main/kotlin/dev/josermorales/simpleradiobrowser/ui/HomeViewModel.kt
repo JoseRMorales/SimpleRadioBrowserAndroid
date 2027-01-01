@@ -22,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -103,6 +104,14 @@ class HomeViewModel(
 
     /** The last physical buttons that reached the app, newest first. */
     val buttons: StateFlow<List<ReceivedButton>> = buttonLog.buttons
+
+    init {
+        viewModelScope.launch {
+            repository.state.filterIsInstance<CatalogueState.Ready>().collect {
+                libraryRepository.renewLogos(it.stations)
+            }
+        }
+    }
 
     /** Changes the text of the search. */
     fun search(text: String) {

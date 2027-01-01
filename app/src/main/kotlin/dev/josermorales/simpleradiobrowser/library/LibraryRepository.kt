@@ -35,6 +35,12 @@ class LibraryRepository(private val store: DataStore<Library>) {
     /** Notes that the station has just sounded. */
     suspend fun addRecent(station: Station) = update { it.addRecent(station) }
 
+    /** Gives the saved stations the logos that they have now in the catalogue. */
+    suspend fun renewLogos(catalogue: List<Station>) {
+        val logos = catalogue.mapNotNull { station -> station.logoUrl?.let { station.id to it } }.toMap()
+        update { it.withLogos(logos) }
+    }
+
     /** Chooses whether the last station sounds by itself when the app starts. */
     suspend fun setPlayOnStart(isOn: Boolean) = update { it.copy(playOnStart = isOn) }
 

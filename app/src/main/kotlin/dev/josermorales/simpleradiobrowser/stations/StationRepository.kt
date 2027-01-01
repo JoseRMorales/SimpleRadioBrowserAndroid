@@ -27,11 +27,13 @@ sealed interface CatalogueState {
  * The only source of stations: shows the saved ones at once and downloads new ones when they are old.
  *
  * @param download gets the stations from the internet, or throws [IOException].
+ * @param downloadLogos gets the chosen logos by station id, or an empty map when it fails.
  * @param now current time, in milliseconds since 1970.
  */
 class StationRepository(
     private val store: CatalogueStore,
     private val download: suspend () -> List<Station>,
+    private val downloadLogos: suspend () -> Map<String, String> = { emptyMap() },
     private val now: () -> Long = System::currentTimeMillis
 ) {
     private val mutex = Mutex()
@@ -56,7 +58,9 @@ class StationRepository(
     private suspend fun downloadCatalogue(hasSaved: Boolean): Boolean {
         if (!hasSaved) mutableState.value = CatalogueState.Loading
         return try {
-            val fresh = Catalogue(fetchedAt = now(), stations = download())
+            val stations = download()
+            val logos = downloadLogos().ifEmpty { current?.logos.orEmpty() }
+            val fresh = Catalogue(fetchedAt = now(), stations = stations.withLogos(logos), logos = logos)
             publish(fresh)
             store.write(fresh)
             true
