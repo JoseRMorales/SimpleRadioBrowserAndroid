@@ -10,8 +10,8 @@ private const val LIST = 2
 class RetryScheduleTest {
     private val schedule = RetrySchedule()
 
-    private fun fail(isFirst: Boolean = false, isOnline: Boolean = true, kind: Int = AUDIO) =
-        schedule.waitAfterFailure(kind, isFirst, isOnline)
+    private fun fail(isFirst: Boolean = false, isStationFault: Boolean = true, kind: Int = AUDIO) =
+        schedule.waitAfterFailure(kind, isFirst, isStationFault)
 
     @Test
     fun `waits longer each time and then gives up`() {
@@ -20,14 +20,15 @@ class RetryScheduleTest {
     }
 
     @Test
-    fun `never gives up without a connection`() {
-        repeat(500) { assertEquals(2_000L, fail(isFirst = it == 0, isOnline = false)) }
+    fun `never gives up while the station cannot be reached`() {
+        val waits = List(500) { fail(isFirst = it == 0, isStationFault = false) }
+        assertEquals(List(10) { 2_000L } + List(490) { 5_000L }, waits)
     }
 
     @Test
-    fun `starts counting when the connection returns`() {
+    fun `starts counting when the station answers`() {
         repeat(4) { fail(isFirst = it == 0) }
-        fail(isOnline = false)
+        fail(isStationFault = false)
         assertEquals(1_000L, fail())
         assertEquals(2_000L, fail())
     }

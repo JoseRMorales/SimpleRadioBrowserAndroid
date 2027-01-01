@@ -20,7 +20,7 @@ class StationRetryPolicy(private val isOnline: () -> Boolean) : DefaultLoadError
     override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorInfo): Long = schedule.waitAfterFailure(
         kind = loadErrorInfo.mediaLoadData.dataType,
         isFirst = loadErrorInfo.errorCount == 1,
-        isOnline = isOnline()
+        isStationFault = isOnline() && isStationFault(loadErrorInfo.exception)
     ) ?: C.TIME_UNSET
 
     override fun getMinimumLoadableRetryCount(dataType: Int): Int = Int.MAX_VALUE

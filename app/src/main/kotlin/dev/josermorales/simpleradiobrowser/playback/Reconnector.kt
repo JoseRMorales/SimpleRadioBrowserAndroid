@@ -17,11 +17,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val STEADY_SOUND_MILLIS = 10_000L
+private const val UNREACHABLE_LIMIT = 4
 
 /**
  * Starts the station again when it closes the broadcast or falls behind it, and reports what is happening.
  *
- * When an address fails too many times, it tries the next one of the same station before giving up.
+ * When an address fails too many times, it tries the next one of the same station. It only gives up when every server
+ * answers badly; while they cannot be reached it keeps going round them.
  *
  * Failed downloads are repeated by [StationRetryPolicy]; this covers what the player cannot repeat by itself. A pause or
  * another station cancels it.
@@ -40,6 +42,7 @@ class Reconnector(
     private var pending: Job? = null
     private var drops = 0
     private var failedAddresses = 0
+    private var unreachable = 0
     private var replacement: MediaItem? = null
     private var soundingSince: Long? = null
     private var outage: Outage? = null
@@ -53,7 +56,9 @@ class Reconnector(
                 error: IOException,
                 wasCanceled: Boolean
             ) {
-                if (!wasCanceled) report(if (isOnline()) Outage.RETRYING else Outage.OFFLINE)
+                if (wasCanceled || eventTime.windowIndex != player.currentMediaItemIndex) return
+                report(if (isOnline()) Outage.RETRYING else Outage.OFFLINE)
+                if (player.playbackState == Player.STATE_BUFFERING && !isStationFault(error)) leaveUnreachable()
             }
         }
 
@@ -64,12 +69,15 @@ class Reconnector(
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
-        if (playbackState == Player.STATE_READY) report(null)
+        if (playbackState != Player.STATE_READY) return
+        unreachable = 0
+        report(null)
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         val isSameStation = mediaItem != null && mediaItem == replacement
         replacement = null
+        unreachable = 0
         if (isSameStation) return
         drops = 0
         failedAddresses = 0
@@ -91,7 +99,7 @@ class Reconnector(
     }
 
     override fun onPlayerError(error: PlaybackException) {
-        if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) restart() else tryNextAddress()
+        if (isStationFault(error.cause)) tryNextAddress() else restart()
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -129,6 +137,16 @@ class Reconnector(
             return
         }
         report(Outage.RETRYING)
+        switchTo(next)
+        player.play()
+    }
+
+    private fun leaveUnreachable() {
+        unreachable += 1
+        if (unreachable >= UNREACHABLE_LIMIT) player.currentMediaItem?.onNextAddress()?.let(::switchTo)
+    }
+
+    private fun switchTo(next: MediaItem) {
         pending?.cancel()
         pending =
             scope.launch {
@@ -136,7 +154,6 @@ class Reconnector(
                 player.replaceMediaItem(player.currentMediaItemIndex, next)
                 player.prepare()
             }
-        player.play()
     }
 
     private fun forgetDropsIfSteady() {

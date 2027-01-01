@@ -5,6 +5,7 @@ import android.os.Build
 import dev.josermorales.simpleradiobrowser.library.LibraryRepository
 import dev.josermorales.simpleradiobrowser.library.libraryStore
 import dev.josermorales.simpleradiobrowser.playback.ButtonLog
+import dev.josermorales.simpleradiobrowser.playback.streamClient
 import dev.josermorales.simpleradiobrowser.stations.CatalogueStore
 import dev.josermorales.simpleradiobrowser.stations.RadioBrowserApi
 import dev.josermorales.simpleradiobrowser.stations.StationRepository
@@ -25,6 +26,7 @@ class AppContainer(context: Context) {
             .addInterceptor { chain ->
                 chain.proceed(chain.request().newBuilder().header("User-Agent", USER_AGENT).build())
             }.build()
+    val streamClient = streamClient(httpClient)
     private val api = RadioBrowserApi(fetch = httpClient::fetchText)
     val stationRepository =
         StationRepository(

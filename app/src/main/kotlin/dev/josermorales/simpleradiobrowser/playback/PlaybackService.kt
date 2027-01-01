@@ -10,6 +10,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaLibraryService
@@ -25,6 +26,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+
+/** Sound kept before starting. Stations that send less at once take longer to start, but survive short cuts. */
+private const val RESERVE_MILLIS = 6_000
 
 /**
  * Owns the only player of the app and keeps it sounding when the screen shows something else.
@@ -88,18 +92,28 @@ class PlaybackService : MediaLibraryService() {
 
     @OptIn(UnstableApi::class)
     private fun createPlayer(isOnline: () -> Boolean): ExoPlayer {
-        val dataSource = OkHttpDataSource.Factory((application as App).container.httpClient)
+        val dataSource = OkHttpDataSource.Factory((application as App).container.streamClient)
         val audioAttributes =
             AudioAttributes
                 .Builder()
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                 .build()
+        val loadControl =
+            DefaultLoadControl
+                .Builder()
+                .setBufferDurationsMsForStreaming(
+                    DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
+                    DefaultLoadControl.DEFAULT_MAX_BUFFER_MS,
+                    RESERVE_MILLIS,
+                    RESERVE_MILLIS
+                ).build()
         return ExoPlayer
             .Builder(this)
             .setMediaSourceFactory(
                 DefaultMediaSourceFactory(dataSource).setLoadErrorHandlingPolicy(StationRetryPolicy(isOnline))
             )
+            .setLoadControl(loadControl)
             .setAudioAttributes(audioAttributes, true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setMaxSeekToPreviousPositionMs(Long.MAX_VALUE)
